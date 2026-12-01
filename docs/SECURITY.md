@@ -30,6 +30,10 @@
   2. Stay on legacy open-admin short-term (documented risk, small team only).
   3. Custom route-level gating later — weaker than RBAC, not recommended as a substitute.
 
+Decision (2026-12-01, approved): **defer RBAC licensing**. Retain the single owner
+admin, create no staff users, implement no custom workarounds, keep Admin access
+restricted to local development. Revisit when staging/production planning begins.
+
 ## Proposed tiered model (implements only after the license decision)
 
 | Role | Intended scope (maps to core policy resources) |

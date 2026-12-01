@@ -36,7 +36,7 @@ This document records what exists today and the architecture the connector must 
 
 ### Live data counts (read-only `psql`, 2026-12-01)
 
-- `region`: 1 row — `Europe / eur` (`reg_01M8RTR5XBEZBVRJQFWHPX10QK`). No `IN / INR` region yet. This is a gap for INKHUB (India) that must be closed before price/tax reconciliation, but it is out of scope for Phase A.
+- `region`: 2 rows — `Europe / eur` (`reg_01M8RTR5XBEZBVRJQFWHPX10QK`) and `India / inr` (`reg_01M8RWEH014ZXPRSHS29M1DKFE`, created 2026-12-01 via `createRegionsWorkflow` with `automatic_taxes: false` and country `in`). Reconciled 2026-12-01: the original Phase A gap (no India region) is closed; INR pricing, India stock location, and GST rates remain open (see gap 1).
 - `currency`: 128 rows (includes `inr`, `eur`, `usd`).
 - `stock_location`: 1 row — `European Warehouse` (Copenhagen, DK). No India location yet.
 - `product`: 4 rows (demo seeds: T-shirt, Sweatshirt, Sweatpants, Shorts). `product_variant`: 20 rows. `product_category`: 4 rows. `product_collection`: 0 rows.
@@ -46,8 +46,8 @@ This document records what exists today and the architecture the connector must 
 
 ### Region / currency / tax / fulfillment (from `src/migration-scripts/initial-data-seed.ts`)
 
-- Store: `Default Store`, `supported_currencies: [eur (default), usd]`, `Default Sales Channel` + `Default Publishable API Key` linked.
-- Region `Europe`: countries `[gb, de, dk, se, fr, es, it]`, `payment_providers: [pp_system_default]`, `metadata: DEFAULT_REGION_STORE_POLICIES` (`return_window_days: 30, free_returns: false, shipping_rate: 10, handling_days_min: 0, handling_days_max: 1, transit_days_min: 2, transit_days_max: 3` from `src/lib/region-store-policies.ts`).
+- Store: `Default Store`, `supported_currencies: [eur (default), usd, inr]` (`inr` added 2026-12-01 via `updateStoresWorkflow`, non-default), `Default Sales Channel` + `Default Publishable API Key` linked.
+- Region `Europe`: `payment_providers: [pp_system_default]`, `metadata: DEFAULT_REGION_STORE_POLICIES` (`return_window_days: 30, free_returns: false, shipping_rate: 10, handling_days_min: 0, handling_days_max: 1, transit_days_min: 2, transit_days_max: 3` from `src/lib/region-store-policies.ts`). Verified 2026-12-01: Europe has 7 assigned countries in `region_country` (`de, dk, es, fr, gb, it, se`); 242 rows remain unassigned (NULL). The same 7 codes are the EU *tax regions* (`tax_region`, provider `tp_system`).
 - Tax regions for the 7 countries with `tp_system`. Fulfillment: `manual_manual` provider, `European Warehouse delivery` fulfillment set, service zone `Europe`, shipping options `Standard` + `Express` (flat 10 `eur`/`usd`/region price, rules `enabled_in_store=true, is_return=false`).
 - Gap: no GST behavior, no INR pricing, no India stock location. Rates await CA confirmation per roadmap — do not activate in connector work.
 
@@ -112,7 +112,7 @@ Rules:
 
 ## 3. Open gaps / risks for later phases
 
-1. `IN / INR` region, India stock location, GST rates, and INR pricing have no representation yet. Required before reconciliation can pass; needs CA + human approval, not part of connector code.
+1. `IN / INR` region now exists (created 2026-12-01, see §1). Still missing: India stock location, GST rates, and INR pricing. Required before reconciliation can pass; needs CA + human approval, not part of connector code.
 2. Seed demo data (4 products, 20 variants, dummy inventory `1000000`) will collide with real SKUs/handles if not cleaned. Deletion awaits approval.
 3. Custom tattoo data (size, placement, artwork refs, templates) has no Medusa home yet. Default to `metadata` + future `modules/tattoo`; see DATA-MAPPING for the unmapped-field policy.
 4. Smart-collection rules, Shopify-specific discount types, and theme/blog presentation have no exact Medusa equivalents. Document differences instead of fabricating parity.
