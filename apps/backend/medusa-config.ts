@@ -16,6 +16,9 @@ module.exports = defineConfig({
   },
   modules: [
     {
+      resolve: './src/modules/inkhub-shopify-migration',
+    },
+    {
       resolve: '@medusajs/medusa/event-bus-redis',
       options: {
         redisUrl: process.env.EVENTS_REDIS_URL,
