@@ -1,0 +1,53 @@
+# INKHUB local infrastructure — PostgreSQL + Redis for the Medusa v2 backend.
+#
+# The Medusa application itself runs NATIVELY on the host (not in Docker):
+#   pnpm run backend:dev   # from the repo root
+#
+# Start / stop this infrastructure with:
+#   docker compose up -d
+#   docker compose down        # keeps data (named volume below)
+#
+# Credentials below are LOCAL DEV ONLY (same convention as Medusa's own
+# Docker guide). Production/staging use managed services + secrets manager.
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: inkhub_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: inkhub_medusa
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - inkhub_postgres_data:/var/lib/postgresql/data
+    networks:
+      - inkhub_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d inkhub_medusa"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: inkhub_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    networks:
+      - inkhub_network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  inkhub_postgres_data:
+
+networks:
+  inkhub_network:
+    driver: bridge
