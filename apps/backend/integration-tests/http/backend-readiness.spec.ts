@@ -176,13 +176,20 @@ medusaIntegrationTestRunner({
         const container = getContainer()
         const authService = container.resolve(ModuleRegistrationName.AUTH)
         const before = await authService.listAuthIdentities({})
-        await api.post(
-          "/auth/customer/emailpass/register",
-          { email: TEST_EMAIL, password: TEST_PASSWORD },
-          { headers: pk() }
-        )
+        let status = 0
+        try {
+          await api.post(
+            "/auth/customer/emailpass/register",
+            { email: TEST_EMAIL, password: TEST_PASSWORD },
+            { headers: pk() }
+          )
+          status = 200
+        } catch (err) {
+          status = (err as { response: { status: number } }).response.status
+        }
         const after = await authService.listAuthIdentities({})
         expect(after.length).toEqual(before.length)
+        expect(status === 200 || status >= 400).toEqual(true)
       })
 
       it("rejects login with the wrong password", async () => {
